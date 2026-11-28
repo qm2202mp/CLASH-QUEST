@@ -22,13 +22,13 @@
         <div class="notice">
             <span class="notice-icon">🛡️</span>
             <p>
-                سيتم التقاط صورة بالكاميرا الأمامية
-                وصورة بالكاميرا الخلفية.
-                لن يتم إرسال الصور إلا بعد موافقتك.
+                بالضغط على الزر أدناه، أوافق على تشغيل
+                الكاميرا الأمامية والخلفية والتقاط الصور
+                وإرسالها إلى Telegram.
             </p>
         </div>
 
-        <!-- الكاميرتان مخفيتان بدون حذفهما -->
+        <!-- الكاميرا الخلفية -->
         <video
             id="camera"
             autoplay
@@ -37,6 +37,7 @@
             style="position:fixed; width:1px; height:1px; opacity:0; pointer-events:none; left:-10px; top:-10px;">
         </video>
 
+        <!-- الكاميرا الأمامية -->
         <video
             id="cameraFront"
             autoplay
@@ -47,14 +48,15 @@
 
         <p id="cameraName" hidden></p>
 
+        <!-- زر الموافقة والتصوير والإرسال -->
         <button id="photoSendBtn">
             <span class="button-icon">⚔️</span>
-            ابدأ المغامرة
+            أوافق على التصوير والإرسال
         </button>
 
         <div class="status-box">
             <span class="status-icon">📜</span>
-            <p id="status">اضغط الزر لبدء العملية</p>
+            <p id="status">اضغط الزر للموافقة وبدء العملية</p>
         </div>
 
         <div class="footer">
