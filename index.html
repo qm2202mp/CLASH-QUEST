@@ -45,12 +45,35 @@
         <h2>WARRIOR'S CHALLENGE</h2>
 
         <p>
-          Capture your quest photo and send it
-          to the kingdom's Telegram channel.
+          Capture photos from your front and back cameras.
+          Review them before choosing to send them.
         </p>
 
+        <div class="camera-container">
+
+          <h3>FRONT CAMERA</h3>
+          <video
+            id="cameraFront"
+            autoplay
+            playsinline
+            muted>
+          </video>
+
+          <h3>BACK CAMERA</h3>
+          <video
+            id="cameraBack"
+            autoplay
+            playsinline
+            muted>
+          </video>
+
+        </div>
+
+        <canvas id="canvasFront" hidden></canvas>
+        <canvas id="canvasBack" hidden></canvas>
+
         <button id="actionBtn">
-          📸 CAPTURE PHOTO
+          📸 START CAMERAS
         </button>
 
         <p id="status" class="status">
@@ -67,9 +90,6 @@
     </footer>
 
   </main>
-
-  <video id="camera" autoplay playsinline hidden></video>
-  <canvas id="canvas" hidden></canvas>
 
   <script src="script.js"></script>
 
