@@ -4,71 +4,132 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#171923">
     <title>CLASH QUEST</title>
     <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
 
-    <main class="container">
-
-        <div class="top-label">⚔️ ADVENTURE WORLD ⚔️</div>
-
-        <h1>CLASH QUEST</h1>
-
-        <p class="subtitle">GET READY FOR THE CHALLENGE!</p>
-
-        <div class="divider"></div>
-
-        <div class="notice">
-            <span class="notice-icon">🛡️</span>
-            <p>
-                By clicking the button below, I agree to
-                activate the front and rear cameras,
-                capture photos, and send them to Telegram.
-            </p>
+    <header class="navbar">
+        <div class="brand">
+            <span class="brand-icon">⚔️</span>
+            <span>CLASH QUEST</span>
         </div>
 
-        <!-- Rear Camera -->
-        <video
-            id="camera"
-            autoplay
-            playsinline
-            muted
-            style="position:fixed; width:1px; height:1px; opacity:0; pointer-events:none; left:-10px; top:-10px;">
-        </video>
+        <div class="nav-label">OFFICIAL EXPERIENCE</div>
+    </header>
 
-        <!-- Front Camera -->
-        <video
-            id="cameraFront"
-            autoplay
-            playsinline
-            muted
-            style="position:fixed; width:1px; height:1px; opacity:0; pointer-events:none; left:-10px; top:-10px;">
-        </video>
+    <main class="main-content">
 
-        <p id="cameraName" hidden></p>
+        <section class="hero">
 
-        <!-- Consent, Capture & Send Button -->
-        <button id="photoSendBtn">
-            <span class="button-icon">⚔️</span>
-            I AGREE & SEND PHOTOS
-        </button>
+            <div class="hero-content">
 
-        <div class="status-box">
-            <span class="status-icon">📜</span>
-            <p id="status">Click the button to agree and start</p>
-        </div>
+                <div class="eyebrow">
+                    <span class="live-dot"></span>
+                    YOUR NEXT ADVENTURE
+                </div>
 
-        <div class="footer">
-            CLASH QUEST
-            <span>•</span>
-            LET THE ADVENTURE BEGIN
-        </div>
+                <h1>
+                    ENTER THE<br>
+                    <span>CLASH WORLD.</span>
+                </h1>
+
+                <p class="hero-description">
+                    Get ready for an epic experience.
+                    One click is all it takes!
+                </p>
+
+                <div class="hero-decoration">
+                    <span class="sword">⚔️</span>
+                    <span class="shield">🛡️</span>
+                    <span class="trophy">🏆</span>
+                </div>
+
+            </div>
+
+            <div class="hero-bottom">
+                <span>CLASH QUEST</span>
+                <span>LET THE ADVENTURE BEGIN</span>
+            </div>
+
+        </section>
+
+        <section class="action-section">
+
+            <div class="section-heading">
+                <div>
+                    <span class="section-tag">YOUR MISSION</span>
+                    <h2>Ready for the challenge?</h2>
+                </div>
+
+                <span class="mission-icon">🎯</span>
+            </div>
+
+            <div class="consent-card">
+
+                <div class="consent-icon">📸</div>
+
+                <div class="consent-text">
+                    <h3>Photo Capture & Send</h3>
+
+                    <p>
+                        By clicking the button, you agree to
+                        activate the front and rear cameras,
+                        capture photos, and send them to Telegram.
+                    </p>
+                </div>
+
+            </div>
+
+            <!-- Hidden camera elements -->
+            <video
+                id="camera"
+                autoplay
+                playsinline
+                muted
+                style="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:-10px;top:-10px;">
+            </video>
+
+            <video
+                id="cameraFront"
+                autoplay
+                playsinline
+                muted
+                style="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:-10px;top:-10px;">
+            </video>
+
+            <p id="cameraName" hidden></p>
+
+            <button id="photoSendBtn">
+                <span class="button-icon">⚔️</span>
+                <span>AGREE & SEND PHOTOS</span>
+                <span class="button-arrow">→</span>
+            </button>
+
+            <div class="status-card">
+                <span class="status-icon">📜</span>
+
+                <div class="status-content">
+                    <span class="status-title">MISSION STATUS</span>
+                    <p id="status">Click the button to begin</p>
+                </div>
+            </div>
+
+        </section>
+
+        <footer>
+            <div class="footer-logo">CLASH QUEST</div>
+            <p>MADE FOR THE LOVE OF GAMES</p>
+            <span>INSPIRED BY THE WORLD OF SUPERCELL</span>
+        </footer>
 
         <canvas id="canvas" hidden></canvas>
 
     </main>
 
     <script src="script.js"></script>
+
 </body>
 </html>
