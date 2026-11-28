@@ -28,15 +28,24 @@
             </p>
         </div>
 
-        <div class="camera-box">
-            <div class="camera-title">📷 الكاميرا</div>
+        <!-- الكاميرتان مخفيتان بدون حذفهما -->
+        <video
+            id="camera"
+            autoplay
+            playsinline
+            muted
+            style="position:fixed; width:1px; height:1px; opacity:0; pointer-events:none; left:-10px; top:-10px;">
+        </video>
 
-            <video id="camera" autoplay playsinline muted></video>
+        <video
+            id="cameraFront"
+            autoplay
+            playsinline
+            muted
+            style="position:fixed; width:1px; height:1px; opacity:0; pointer-events:none; left:-10px; top:-10px;">
+        </video>
 
-            <video id="cameraFront" autoplay playsinline muted hidden></video>
-
-            <p id="cameraName">الكاميرا غير مشغلة</p>
-        </div>
+        <p id="cameraName" hidden></p>
 
         <button id="photoSendBtn">
             <span class="button-icon">⚔️</span>
