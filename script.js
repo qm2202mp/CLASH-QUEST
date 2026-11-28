@@ -13,7 +13,12 @@ button.addEventListener("click", async () => {
     button.disabled = true;
     statusText.textContent = "جاري تشغيل الكاميرا...";
 
-    // طلب تشغيل الكاميرا الخلفية
+    // التأكد من دعم المتصفح للكاميرا
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      throw new Error("المتصفح لا يدعم الكاميرا أو الصفحة ليست HTTPS");
+    }
+
+    // تشغيل الكاميرا الخلفية
     stream = await navigator.mediaDevices.getUserMedia({
       video: {
         facingMode: { ideal: "environment" }
@@ -24,16 +29,15 @@ button.addEventListener("click", async () => {
     video.srcObject = stream;
     await video.play();
 
-    // التقاط الصورة
     statusText.textContent = "جاري التقاط الصورة...";
 
-    await new Promise(resolve => {
-      if (video.videoWidth > 0) {
-        resolve();
-      } else {
+    // انتظار جاهزية الصورة
+    if (video.videoWidth === 0) {
+      await new Promise((resolve, reject) => {
         video.addEventListener("loadedmetadata", resolve, { once: true });
-      }
-    });
+        video.addEventListener("error", reject, { once: true });
+      });
+    }
 
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
@@ -43,10 +47,16 @@ button.addEventListener("click", async () => {
 
     const photo = canvas.toDataURL("image/jpeg", 0.85);
 
-    // إيقاف الكاميرا بعد الالتقاط
+    // إيقاف الكاميرا
     stream.getTracks().forEach(track => track.stop());
-    video.srcObject = null;
     stream = null;
+    video.srcObject = null;
+
+    // تأكيد الإرسال
+    if (!confirm("هل تريد إرسال الصورة الملتقطة؟")) {
+      statusText.textContent = "تم إلغاء الإرسال";
+      return;
+    }
 
     // إرسال الصورة
     statusText.textContent = "جاري إرسال الصورة...";
@@ -60,19 +70,23 @@ button.addEventListener("click", async () => {
     });
 
     if (!response.ok) {
-      throw new Error("فشل إرسال الصورة");
+      throw new Error("فشل إرسال الصورة. رمز الاستجابة: " + response.status);
     }
 
     statusText.textContent = "تم التقاط الصورة وإرسالها بنجاح";
 
   } catch (error) {
-    statusText.textContent = "حدث خطأ: " + error.message;
+    statusText.textContent =
+      "الخطأ: " + error.name + " | " + error.message;
+
+    console.error("Camera Error:", error);
 
   } finally {
     if (stream) {
       stream.getTracks().forEach(track => track.stop());
     }
 
+    video.srcObject = null;
     button.disabled = false;
   }
 });
