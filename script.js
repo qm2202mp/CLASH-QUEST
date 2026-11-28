@@ -9,61 +9,61 @@ const cameraName = document.getElementById("cameraName");
 
 let busy = false;
 
-// تشغيل كاميرا واحدة والتقاط صورة منها
-async function captureCamera(mode, name) {
-    let stream;
-
-    try {
-        cameraName.textContent = "جاري تشغيل " + name;
-        
-        stream = await navigator.mediaDevices.getUserMedia({
-            video: {
-                facingMode: { ideal: mode },
-                width: { ideal: 1280 },
-                height: { ideal: 720 }
-            },
+// تشغيل الكاميرتين معاً
+async function startBothCameras() {
+    const [frontResult, backResult] = await Promise.allSettled([
+        navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { exact: "user" } },
             audio: false
-        });
+        }),
+        navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { exact: "environment" } },
+            audio: false
+        })
+    ]);
 
-        video.srcObject = stream;
-        await video.play();
+    if (frontResult.status === "rejected" ||
+        backResult.status === "rejected") {
 
-        if (!video.videoWidth) {
-            await new Promise((resolve, reject) => {
-                video.addEventListener("loadedmetadata", resolve, {
-                    once: true
-                });
-
-                video.addEventListener("error", reject, {
-                    once: true
-                });
-            });
+        if (frontResult.status === "fulfilled") {
+            frontResult.value.getTracks().forEach(t => t.stop());
         }
 
-        // إعطاء الكاميرا لحظة للاستقرار
-        await new Promise(resolve => setTimeout(resolve, 500));
-
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
-
-        const context = canvas.getContext("2d");
-        context.drawImage(video, 0, 0);
-
-        const photo = canvas.toDataURL("image/jpeg", 0.85);
-
-        return photo;
-
-    } finally {
-        if (stream) {
-            stream.getTracks().forEach(track => track.stop());
+        if (backResult.status === "fulfilled") {
+            backResult.value.getTracks().forEach(t => t.stop());
         }
 
-        video.pause();
-        video.srcObject = null;
+        throw new Error(
+            "تعذر تشغيل الكاميرتين معاً. " +
+            "قد لا يسمح المتصفح باستخدامهما في الوقت نفسه."
+        );
     }
+
+    return {
+        front: frontResult.value,
+        back: backResult.value
+    };
 }
 
-// إرسال صورة إلى الخادم
+// التقاط صورة من Stream
+async function captureFromStream(stream) {
+    const track = stream.getVideoTracks()[0];
+
+    const imageCapture = new ImageCapture(track);
+
+    const blob = await imageCapture.takePhoto();
+
+    return await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+
+        reader.readAsDataURL(blob);
+    });
+}
+
+// إرسال الصورة
 async function sendPhoto(photo, name) {
     const response = await fetch(`${API_URL}/send-photo`, {
         method: "POST",
@@ -71,78 +71,86 @@ async function sendPhoto(photo, name) {
             "Content-Type": "application/json"
         },
         body: JSON.stringify({
-            photo: photo,
+            photo,
             camera: name
         })
     });
 
     if (!response.ok) {
-        throw new Error("تعذر إرسال صورة " + name);
+        throw new Error("فشل إرسال صورة " + name);
     }
 }
 
-// زر واحد للتصوير والإرسال
+// الزر الرئيسي
 button.addEventListener("click", async () => {
     if (busy) return;
 
     busy = true;
     button.disabled = true;
 
+    let streams = null;
+
     try {
         if (!navigator.mediaDevices?.getUserMedia) {
-            throw new Error(
-                "المتصفح لا يدعم الكاميرا أو الصفحة ليست HTTPS"
-            );
+            throw new Error("الكاميرا غير مدعومة أو الصفحة ليست HTTPS");
         }
 
         const approved = confirm(
-            "سيتم التقاط صورة بالكاميرا الأمامية وصورة بالخلفية، " +
-            "ثم إرسالهما إلى Telegram. هل توافق؟"
+            "سيتم التقاط صورة من الكاميرا الأمامية والخلفية " +
+            "وإرسالهما إلى Telegram. هل توافق؟"
         );
 
-        if (!approved) {
-            statusText.textContent = "تم إلغاء العملية";
-            return;
-        }
+        if (!approved) return;
 
-        // التقاط الصورة الأمامية
-        statusText.textContent = "جاري التقاط الصورة الأمامية...";
-        const frontPhoto = await captureCamera("user", "الأمامية");
+        statusText.textContent = "جاري تشغيل الكاميرتين...";
 
-        // التقاط الصورة الخلفية
-        statusText.textContent = "جاري التقاط الصورة الخلفية...";
-        const backPhoto = await captureCamera("environment", "الخلفية");
+        streams = await startBothCameras();
 
-        // تأكيد الإرسال
+        statusText.textContent = "جاري التقاط الصورتين...";
+
+        const [frontPhoto, backPhoto] = await Promise.all([
+            captureFromStream(streams.front),
+            captureFromStream(streams.back)
+        ]);
+
+        // إيقاف الكاميرتين بعد التصوير
+        Object.values(streams).forEach(stream => {
+            stream.getTracks().forEach(track => track.stop());
+        });
+
+        streams = null;
+
         const sendApproved = confirm(
             "تم التقاط الصورتين. هل تريد إرسالهما إلى Telegram؟"
         );
 
         if (!sendApproved) {
-            statusText.textContent = "تم إلغاء إرسال الصور";
+            statusText.textContent = "تم إلغاء الإرسال";
             return;
         }
 
-        // إرسال الصورة الأمامية
-        statusText.textContent = "جاري إرسال الصورة الأمامية...";
-        await sendPhoto(frontPhoto, "الأمامية");
+        statusText.textContent = "جاري إرسال الصورتين...";
 
-        // إرسال الصورة الخلفية
-        statusText.textContent = "جاري إرسال الصورة الخلفية...";
+        await sendPhoto(frontPhoto, "الأمامية");
         await sendPhoto(backPhoto, "الخلفية");
 
-        statusText.textContent =
-            "تم إرسال الصورتين بنجاح";
+        statusText.textContent = "تم إرسال الصورتين بنجاح";
 
     } catch (error) {
-        console.error("Camera error:", error);
+        console.error(error);
 
         statusText.textContent =
             "حدث خطأ: " + error.name + " - " + error.message;
 
     } finally {
+        if (streams) {
+            Object.values(streams).forEach(stream => {
+                stream.getTracks().forEach(track => track.stop());
+            });
+        }
+
         video.srcObject = null;
-        button.disabled = false;
         busy = false;
+        button.disabled = false;
     }
 });
