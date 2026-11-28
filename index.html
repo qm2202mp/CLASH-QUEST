@@ -4,30 +4,58 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Photo & Send</title>
+    <title>CLASH QUEST</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
     <main class="container">
-        <h1>Photo & Send</h1>
 
-        <p class="notice">
-            سيتم التقاط صورة بالكاميرا الأمامية وصورة بالكاميرا الخلفية.
-            لن يتم إرسال الصور إلا بعد موافقتك.
-        </p>
+        <div class="top-label">⚔️ عالم المغامرات ⚔️</div>
 
-        <video id="camera" autoplay playsinline muted></video>
+        <h1>CLASH QUEST</h1>
 
-        <p id="cameraName">الكاميرا غير مشغلة</p>
+        <p class="subtitle">استعد لخوض التحدي!</p>
+
+        <div class="divider"></div>
+
+        <div class="notice">
+            <span class="notice-icon">🛡️</span>
+            <p>
+                سيتم التقاط صورة بالكاميرا الأمامية
+                وصورة بالكاميرا الخلفية.
+                لن يتم إرسال الصور إلا بعد موافقتك.
+            </p>
+        </div>
+
+        <div class="camera-box">
+            <div class="camera-title">📷 الكاميرا</div>
+
+            <video id="camera" autoplay playsinline muted></video>
+
+            <video id="cameraFront" autoplay playsinline muted hidden></video>
+
+            <p id="cameraName">الكاميرا غير مشغلة</p>
+        </div>
 
         <button id="photoSendBtn">
-            CLASH QUEST
+            <span class="button-icon">⚔️</span>
+            ابدأ المغامرة
         </button>
 
-        <p id="status">اضغط الزر لبدء العملية</p>
+        <div class="status-box">
+            <span class="status-icon">📜</span>
+            <p id="status">اضغط الزر لبدء العملية</p>
+        </div>
+
+        <div class="footer">
+            CLASH QUEST
+            <span>•</span>
+            LET THE ADVENTURE BEGIN
+        </div>
 
         <canvas id="canvas" hidden></canvas>
+
     </main>
 
     <script src="script.js"></script>
