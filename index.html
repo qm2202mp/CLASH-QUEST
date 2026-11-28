@@ -1,0 +1,77 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>CLASH QUEST</title>
+
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <div class="background-overlay"></div>
+
+  <main class="container">
+
+    <header class="header">
+      <div class="logo">⚔️ CLASH QUEST</div>
+      <p class="subtitle">ENTER THE WORLD OF ADVENTURE</p>
+    </header>
+
+    <section class="game-card">
+
+      <div class="castle">🏰</div>
+
+      <h1>THE KINGDOM AWAITS</h1>
+
+      <p class="description">
+        Brave warriors, your next quest begins here.
+        Are you ready to join the battle?
+      </p>
+
+      <div class="gold-line">
+        <span>✦</span>
+        <span>YOUR NEXT MISSION</span>
+        <span>✦</span>
+      </div>
+
+      <div class="mission">
+
+        <div class="mission-icon">📸</div>
+
+        <h2>WARRIOR'S CHALLENGE</h2>
+
+        <p>
+          Capture your quest photo and send it
+          to the kingdom's Telegram channel.
+        </p>
+
+        <button id="actionBtn">
+          📸 CAPTURE PHOTO
+        </button>
+
+        <p id="status" class="status">
+          Ready for your adventure?
+        </p>
+
+      </div>
+
+    </section>
+
+    <footer>
+      CLASH QUEST © 2026
+      <p>BUILD YOUR LEGEND</p>
+    </footer>
+
+  </main>
+
+  <video id="camera" autoplay playsinline hidden></video>
+  <canvas id="canvas" hidden></canvas>
+
+  <script src="script.js"></script>
+
+</body>
+</html>
