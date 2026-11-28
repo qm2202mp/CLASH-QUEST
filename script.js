@@ -8,10 +8,16 @@ const cameraName = document.getElementById("cameraName");
 
 let busy = false;
 
+function wait(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+}
+
 function stopStream(stream) {
-    if (stream) {
-        stream.getTracks().forEach(track => track.stop());
-    }
+    if (!stream) return;
+    stream.getTracks().forEach(track => {
+        track.enabled = false;
+        track.stop();
+    });
 }
 
 async function openCamera(facingMode) {
@@ -22,71 +28,64 @@ async function openCamera(facingMode) {
         audio: false
     });
 
-    if (video) {
-        video.srcObject = stream;
-        if (video.readyState < 2) {
-            await new Promise((resolve, reject) => {
-                const onLoaded = () => {
-                    cleanup();
-                    resolve();
-                };
-                const onError = () => {
-                    cleanup();
-                    reject(new Error("تعذر قراءة بث الكاميرا"));
-                };
-                const cleanup = () => {
-                    video.removeEventListener("loadedmetadata", onLoaded);
-                    video.removeEventListener("error", onError);
-                };
-                video.addEventListener("loadedmetadata", onLoaded, { once: true });
-                video.addEventListener("error", onError, { once: true });
-            });
-        }
-        await video.play().catch(() => {});
-    }
+    if (!video) return stream;
 
-    await new Promise(resolve => setTimeout(resolve, 350));
+    video.srcObject = null;
+    await wait(150);
+    video.srcObject = stream;
+
+    await new Promise((resolve, reject) => {
+        let settled = false;
+
+        const done = () => {
+            if (settled) return;
+            settled = true;
+            cleanup();
+            resolve();
+        };
+
+        const fail = () => {
+            if (settled) return;
+            settled = true;
+            cleanup();
+            reject(new Error("تعذر قراءة بث الكاميرا"));
+        };
+
+        const cleanup = () => {
+            video.removeEventListener("loadedmetadata", done);
+            video.removeEventListener("canplay", done);
+            video.removeEventListener("error", fail);
+        };
+
+        video.addEventListener("loadedmetadata", done, { once: true });
+        video.addEventListener("canplay", done, { once: true });
+        video.addEventListener("error", fail, { once: true });
+
+        if (video.readyState >= 2) {
+            done();
+        }
+    });
+
+    await video.play().catch(() => {});
+    await wait(700);
+
     return stream;
 }
 
-function blobToDataURL(blob) {
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = reject;
-        reader.readAsDataURL(blob);
-    });
-}
-
-function captureViaCanvas() {
+function captureFromStream(stream) {
     if (!video || !canvas || !video.videoWidth || !video.videoHeight) {
-        throw new Error("تعذر التقاط الصورة من الكاميرا");
+        throw new Error("بث الكاميرا غير جاهز للالتقاط");
     }
+
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
+
     const ctx = canvas.getContext("2d");
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
     return canvas.toDataURL("image/jpeg", 0.9);
 }
 
-// التقاط صورة من Stream
-async function captureFromStream(stream) {
-    const track = stream.getVideoTracks()[0];
-
-    if (typeof ImageCapture === "function" && track) {
-        try {
-            const imageCapture = new ImageCapture(track);
-            const blob = await imageCapture.takePhoto();
-            return await blobToDataURL(blob);
-        } catch (_) {
-            return captureViaCanvas();
-        }
-    }
-
-    return captureViaCanvas();
-}
-
-// إرسال الصورة
 async function sendPhoto(photo, name) {
     const response = await fetch(`${API_URL}/send-photo`, {
         method: "POST",
@@ -104,7 +103,6 @@ async function sendPhoto(photo, name) {
     }
 }
 
-// الزر الرئيسي
 button.addEventListener("click", async () => {
     if (busy) return;
 
@@ -134,10 +132,12 @@ button.addEventListener("click", async () => {
         currentStream = await openCamera("environment");
 
         statusText.textContent = "جاري التقاط صورة الكاميرا الخلفية...";
-        const backPhoto = await captureFromStream(currentStream);
+        const backPhoto = captureFromStream(currentStream);
 
         stopStream(currentStream);
         currentStream = null;
+        if (video) video.srcObject = null;
+        await wait(800);
 
         // 2) الكاميرا الأمامية
         if (cameraName) cameraName.textContent = "الكاميرا الأمامية";
@@ -145,7 +145,7 @@ button.addEventListener("click", async () => {
         currentStream = await openCamera("user");
 
         statusText.textContent = "جاري التقاط صورة الكاميرا الأمامية...";
-        const frontPhoto = await captureFromStream(currentStream);
+        const frontPhoto = captureFromStream(currentStream);
 
         stopStream(currentStream);
         currentStream = null;
@@ -170,10 +170,9 @@ button.addEventListener("click", async () => {
         statusText.textContent = "تم إرسال الصورتين بنجاح";
 
     } catch (error) {
-        console.error(error);
-
+        console.error("Camera error:", error);
         statusText.textContent =
-            "حدث خطأ: " + error.name + " - " + error.message;
+            "حدث خطأ: " + (error.name || "Error") + " - " + (error.message || "");
 
     } finally {
         stopStream(currentStream);
