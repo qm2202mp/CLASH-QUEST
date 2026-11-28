@@ -4,8 +4,8 @@ const camera = document.getElementById("camera");
 const canvas = document.getElementById("canvas");
 const statusText = document.getElementById("status");
 
-// سنضع رابط Render هنا بعد إنشاء السيرفر
-const API_URL = "https://YOUR-RENDER-SERVICE.onrender.com";
+// رابط سيرفر Render
+const API_URL = "https://clash-quest-api.onrender.com";
 
 let capturedPhoto = null;
 let isSending = false;
@@ -55,6 +55,7 @@ actionBtn.addEventListener("click", async () => {
         "Could not send photo. Please try again.";
 
       actionBtn.textContent = "RETRY SENDING";
+
     } finally {
       isSending = false;
       actionBtn.disabled = false;
