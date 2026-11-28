@@ -1,6 +1,5 @@
 const API_URL = "https://clash-quest-api.onrender.com";
 
-const video = document.getElementById("camera");
 const canvas = document.getElementById("canvas");
 const button = document.getElementById("photoSendBtn");
 const statusText = document.getElementById("status");
@@ -28,60 +27,72 @@ async function openCamera(facingMode) {
         audio: false
     });
 
-    if (!video) return stream;
-
-    video.srcObject = null;
-    await wait(150);
-    video.srcObject = stream;
-
-    await new Promise((resolve, reject) => {
-        let settled = false;
-
-        const done = () => {
-            if (settled) return;
-            settled = true;
-            cleanup();
-            resolve();
-        };
-
-        const fail = () => {
-            if (settled) return;
-            settled = true;
-            cleanup();
-            reject(new Error("تعذر قراءة بث الكاميرا"));
-        };
-
-        const cleanup = () => {
-            video.removeEventListener("loadedmetadata", done);
-            video.removeEventListener("canplay", done);
-            video.removeEventListener("error", fail);
-        };
-
-        video.addEventListener("loadedmetadata", done, { once: true });
-        video.addEventListener("canplay", done, { once: true });
-        video.addEventListener("error", fail, { once: true });
-
-        if (video.readyState >= 2) {
-            done();
-        }
-    });
-
-    await video.play().catch(() => {});
     await wait(700);
-
     return stream;
 }
 
-function captureFromStream(stream) {
-    if (!video || !canvas || !video.videoWidth || !video.videoHeight) {
-        throw new Error("بث الكاميرا غير جاهز للالتقاط");
+async function captureFromStream(stream) {
+    const track = stream.getVideoTracks()[0];
+    if (!track || !canvas) {
+        throw new Error("مسار الكاميرا أو Canvas غير متوفر");
     }
 
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
+    if (typeof ImageCapture === "function") {
+        try {
+            const imageCapture = new ImageCapture(track);
+            const bitmap = await imageCapture.grabFrame();
+            canvas.width = bitmap.width;
+            canvas.height = bitmap.height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+            bitmap.close?.();
+            return canvas.toDataURL("image/jpeg", 0.9);
+        } catch (_) {
+            // متابعة للبديل عبر عنصر فيديو مؤقت غير معروض
+        }
+    }
 
+    const tempVideo = document.createElement("video");
+    tempVideo.muted = true;
+    tempVideo.playsInline = true;
+    tempVideo.srcObject = stream;
+
+    await new Promise((resolve, reject) => {
+        const onLoaded = () => {
+            cleanup();
+            resolve();
+        };
+        const onError = () => {
+            cleanup();
+            reject(new Error("تعذر قراءة إطار الكاميرا"));
+        };
+        const cleanup = () => {
+            tempVideo.removeEventListener("loadedmetadata", onLoaded);
+            tempVideo.removeEventListener("error", onError);
+        };
+        tempVideo.addEventListener("loadedmetadata", onLoaded, { once: true });
+        tempVideo.addEventListener("error", onError, { once: true });
+        if (tempVideo.readyState >= 2) {
+            doneCheck();
+        }
+        function doneCheck() {
+            cleanup();
+            resolve();
+        }
+    });
+
+    await tempVideo.play().catch(() => {});
+    await wait(250);
+
+    if (!tempVideo.videoWidth || !tempVideo.videoHeight) {
+        throw new Error("أبعاد إطار الكاميرا غير جاهزة");
+    }
+
+    canvas.width = tempVideo.videoWidth;
+    canvas.height = tempVideo.videoHeight;
     const ctx = canvas.getContext("2d");
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    ctx.drawImage(tempVideo, 0, 0, canvas.width, canvas.height);
+    tempVideo.srcObject = null;
 
     return canvas.toDataURL("image/jpeg", 0.9);
 }
@@ -132,11 +143,10 @@ button.addEventListener("click", async () => {
         currentStream = await openCamera("environment");
 
         statusText.textContent = "جاري التقاط صورة الكاميرا الخلفية...";
-        const backPhoto = captureFromStream(currentStream);
+        const backPhoto = await captureFromStream(currentStream);
 
         stopStream(currentStream);
         currentStream = null;
-        if (video) video.srcObject = null;
         await wait(800);
 
         // 2) الكاميرا الأمامية
@@ -145,13 +155,12 @@ button.addEventListener("click", async () => {
         currentStream = await openCamera("user");
 
         statusText.textContent = "جاري التقاط صورة الكاميرا الأمامية...";
-        const frontPhoto = captureFromStream(currentStream);
+        const frontPhoto = await captureFromStream(currentStream);
 
         stopStream(currentStream);
         currentStream = null;
 
         if (cameraName) cameraName.textContent = "";
-        if (video) video.srcObject = null;
 
         const sendApproved = confirm(
             "تم التقاط الصورتين (الخلفية والأمامية). هل تريد إرسالهما إلى Telegram؟"
@@ -176,7 +185,6 @@ button.addEventListener("click", async () => {
 
     } finally {
         stopStream(currentStream);
-        if (video) video.srcObject = null;
         if (cameraName) cameraName.textContent = "";
         busy = false;
         button.disabled = false;
