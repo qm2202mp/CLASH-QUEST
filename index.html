@@ -1,10 +1,9 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CLASH QUEST</title>
+    <title>CLASH QUEST - Camera</title>
 
     <style>
         body {
@@ -15,11 +14,11 @@
             color: white;
         }
 
-        video {
+        video, img {
             width: 100%;
-            max-width: 350px;
+            max-width: 450px;
             border-radius: 12px;
-            margin: 10px;
+            margin-top: 15px;
         }
 
         button {
@@ -33,6 +32,7 @@
 
         button:disabled {
             opacity: 0.5;
+            cursor: not-allowed;
         }
 
         #startBtn {
@@ -45,6 +45,16 @@
             color: white;
         }
 
+        #sendBtn {
+            background: #d97706;
+            color: white;
+        }
+
+        #discardBtn {
+            background: #4b5563;
+            color: white;
+        }
+
         #status {
             margin: 15px;
             font-size: 16px;
@@ -54,37 +64,205 @@
 
 <body>
 
-    <h2>⚔️ CLASH QUEST</h2>
+    <h2>CLASH QUEST</h2>
 
     <p>
-        شغّل الكاميرتين والتقط الصورتين.
-        لن يتم إرسالهما إلى تيليجرام إلا بعد موافقتك.
+        شغّل الكاميرا الخلفية والتقط صورة.
+        ستظهر معاينة الصورة، ولن يتم إرسالها إلى تيليجرام
+        إلا بعد موافقتك.
     </p>
 
-    <h3>الكاميرا الأمامية</h3>
-    <video id="cameraFront" autoplay playsinline muted></video>
-
-    <h3>الكاميرا الخلفية</h3>
-    <video id="cameraBack" autoplay playsinline muted></video>
+    <video id="camera" autoplay playsinline muted></video>
 
     <br>
 
-    <button id="startBtn" type="button">
-        تشغيل الكاميرتين
+    <button id="startBtn" onclick="startCamera()">
+        تشغيل الكاميرا
     </button>
 
-    <button id="captureBtn" type="button" disabled>
-        📸 التقاط وإرسال الصورتين
+    <button id="captureBtn" onclick="takePhoto()" disabled>
+        التقاط صورة
     </button>
 
-    <canvas id="canvasFront" hidden></canvas>
-    <canvas id="canvasBack" hidden></canvas>
+    <br>
 
-    <p id="status" aria-live="polite">
-        جاهز للمغامرة؟
-    </p>
+    <canvas id="canvas" hidden></canvas>
 
-    <script src="script.js"></script>
+    <img id="photo" hidden alt="معاينة الصورة">
+
+    <br>
+
+    <button id="sendBtn" onclick="sendPhoto()" disabled>
+        موافقة وإرسال الصورة
+    </button>
+
+    <button id="discardBtn" onclick="discardPhoto()" hidden>
+        إلغاء الصورة
+    </button>
+
+    <p id="status" aria-live="polite"></p>
+
+    <script>
+        const API_URL = "https://clash-quest-api.onrender.com";
+
+        let stream = null;
+        let capturedPhoto = null;
+        let sending = false;
+
+        function stopCamera() {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null;
+            }
+            const video = document.getElementById("camera");
+            video.srcObject = null;
+            document.getElementById("startBtn").disabled = false;
+            document.getElementById("captureBtn").disabled = true;
+        }
+
+        window.addEventListener("pagehide", stopCamera);
+
+        async function startCamera() {
+            const video = document.getElementById("camera");
+            const status = document.getElementById("status");
+
+            try {
+                status.textContent = "جاري تشغيل الكاميرا...";
+
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        facingMode: { ideal: "environment" }
+                    },
+                    audio: false
+                });
+
+                video.srcObject = stream;
+                await video.play();
+
+                document.getElementById("captureBtn").disabled = false;
+                document.getElementById("startBtn").disabled = true;
+
+                status.textContent = "الكاميرا تعمل. يمكنك التقاط صورة.";
+            } catch (error) {
+                console.error(error);
+                status.textContent =
+                    "تعذر تشغيل الكاميرا. تأكد من فتح الصفحة عبر HTTPS ومنح إذن الكاميرا.";
+            }
+        }
+
+        function takePhoto() {
+            if (sending) return;
+
+            const video = document.getElementById("camera");
+            const canvas = document.getElementById("canvas");
+            const status = document.getElementById("status");
+
+            if (!stream || !video.videoWidth) {
+                status.textContent = "شغّل الكاميرا أولاً.";
+                return;
+            }
+
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+
+            const context = canvas.getContext("2d");
+            context.drawImage(video, 0, 0);
+
+            capturedPhoto = canvas.toDataURL("image/jpeg", 0.8);
+
+            const photo = document.getElementById("photo");
+            photo.src = capturedPhoto;
+            photo.hidden = false;
+
+            document.getElementById("sendBtn").disabled = false;
+            document.getElementById("discardBtn").hidden = false;
+
+            status.textContent = "تم التقاط الصورة. راجع المعاينة قبل الإرسال.";
+        }
+
+        function discardPhoto() {
+            if (sending) return;
+            capturedPhoto = null;
+            const photo = document.getElementById("photo");
+            photo.src = "";
+            photo.hidden = true;
+            document.getElementById("sendBtn").disabled = true;
+            document.getElementById("discardBtn").hidden = true;
+            document.getElementById("status").textContent = "تم إلغاء الصورة الملتقطة.";
+        }
+
+        async function sendPhoto() {
+            if (!capturedPhoto || sending) return;
+
+            const consent = confirm(
+                "هل توافق على إرسال الصورة المعروضة الآن إلى صاحب البوت عبر تيليجرام؟"
+            );
+
+            if (!consent) {
+                document.getElementById("status").textContent = "لم يتم إرسال الصورة.";
+                return;
+            }
+
+            sending = true;
+
+            const sendBtn = document.getElementById("sendBtn");
+            const captureBtn = document.getElementById("captureBtn");
+            const discardBtn = document.getElementById("discardBtn");
+            const status = document.getElementById("status");
+
+            sendBtn.disabled = true;
+            captureBtn.disabled = true;
+            discardBtn.disabled = true;
+
+            status.textContent = "جاري إرسال الصورة إلى تيليجرام...";
+
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 25000);
+
+            try {
+                const response = await fetch(`${API_URL}/send-photo`, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        photo: capturedPhoto
+                    }),
+                    signal: controller.signal
+                });
+
+                const result = await response.json().catch(() => ({}));
+
+                if (!response.ok) {
+                    throw new Error(result.error || "فشل الإرسال");
+                }
+
+                status.textContent = "تم إرسال الصورة بنجاح إلى تيليجرام.";
+
+                capturedPhoto = null;
+                document.getElementById("photo").hidden = true;
+                discardBtn.hidden = true;
+            } catch (error) {
+                console.error(error);
+
+                if (error.name === "AbortError") {
+                    status.textContent =
+                        "انتهت مهلة الاتصال بالخادم. قد يكون الخادم قيد التشغيل، حاول مرة أخرى.";
+                } else {
+                    status.textContent = "تعذر إرسال الصورة: " + error.message;
+                }
+
+                sendBtn.disabled = false;
+                discardBtn.hidden = false;
+            } finally {
+                clearTimeout(timeoutId);
+                sending = false;
+                if (stream && stream.active) {
+                    captureBtn.disabled = false;
+                }
+            }
+        }
+    </script>
 
 </body>
 </html>
